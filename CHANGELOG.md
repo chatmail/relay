@@ -1,4 +1,38 @@
-# Changelog for chatmail deployment
+## [1.14.0] - 2026-12-05
+
+### Bug Fixes
+
+- *(dovecot/lmtp)* retry from the raw mail when the first saved mail was expunged
+- *(dovecot)* upgrade dovecot to `2.3.21+dfsg1-3+chatmail3 (deb12u1)` to include fixes from Debian security backports
+- Allow http MX delivery to carry max-message-sized messages
+- Read account address from list_transports()
+- *(postfix)* Set bounce_queue_lifetime to match maximal_queue_lifetime
+- Don't overwrite default journald.conf
+- Let users overwrite volatile logging
+- *(nginx)* Don't leak internal port 8443 in directory redirects
+- Reset journald.conf back to packaged version if overridden (#1067)
+- Don't check delta.chat/help links as it uses javascript for redirects
+- *(docs)* OpenDKIM does not verify signatures but filtermail
+- Chatmail-expire dry run no longer deletes over-quota messages
+- *(dns)* Drop obsolete ADSP DNS record
+
+### Documentation
+
+- Remove ``/en/`` from deltachat links to get redirected to right language (#1073)
+
+### Features
+
+- Don't advertise special IMAP capabilities
+- Increase message size from 30 to 50 mb gross
+- Chatmail-expire writes storage statistics with --prom, replacing the daily fsreport scan
+- *(expire)* Export deployed relay commit as chatmail_version_info
+
+### Refactor
+
+- Un-hardcode filesystem paths in configuration templates
+- Merge fsreport.py into expire.py
+- Merge Report into Expiry class and shorten prom output code
+- *(dns)* Remove ssh calls from cmdeploy.dns
 
 ## [1.13.0] - 2026-09-22
 
