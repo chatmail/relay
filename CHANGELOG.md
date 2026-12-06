@@ -15,6 +15,8 @@
 - *(docs)* OpenDKIM does not verify signatures but filtermail
 - Chatmail-expire dry run no longer deletes over-quota messages
 - *(dns)* Drop obsolete ADSP DNS record
+- *(filtermail)* Accept messages without CRC24 checksum
+- *(filtermail/smtp-client)* Reconnect when a reused connection was closed without a 421
 
 ### Documentation
 
@@ -26,6 +28,12 @@
 - Increase message size from 30 to 50 mb gross
 - Chatmail-expire writes storage statistics with --prom, replacing the daily fsreport scan
 - *(expire)* Export deployed relay commit as chatmail_version_info
+- *(filtermail)* Switch to a simpler n0-dns-resolver
+- *(filtermail/transport)* Enter probing mode upon connection failure
+- *(filtermail)* Set read/write timeouts to incoming HTTP streams
+- *(filtermail)* Set read/write timeouts for SMTP server streams
+- *(filtermail)* Introduce a timeout for WorkerMessage
+- *(filtermail)* Various performance improvements
 
 ### Refactor
 
