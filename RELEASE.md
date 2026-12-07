@@ -4,7 +4,7 @@ For example, to release version 1.14.0 of chatmail relay, do the following steps
 
 1. Update the changelog: `git cliff --unreleased --tag 1.14.0 --prepend CHANGELOG.md` or `git cliff -u -t 1.14.0 -p CHANGELOG.md`.
 
-2. Open the changelog in the editor, add items from <https://github.com/chatmail/filtermail/blob/main/CHANGELOG.md> if filtermail was upgraded.
+2. Open the changelog in the editor, add items from <https://github.com/chatmail/filtermail/blob/main/CHANGELOG.md> if filtermail was upgraded, edit it if required.
 
 3. Commit the changes to the changelog with a commit message `chore(release): prepare for 1.14.0`.
 
