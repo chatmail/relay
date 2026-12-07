@@ -1,9 +1,9 @@
-## [1.14.0] - 2026-12-05
+## [1.14.0] - 2026-12-07
 
 ### Bug Fixes
 
 - *(dovecot/lmtp)* retry from the raw mail when the first saved mail was expunged
-- *(dovecot)* upgrade dovecot to `2.3.21+dfsg1-3+chatmail3 (deb12u1)` to include fixes from Debian security backports
+- *(dovecot)* upgrade dovecot to `2.3.21+dfsg1-3+chatmail3 (deb12u1)` that [ports Debian security backports to our fork](https://github.com/chatmail/dovecot/pull/10)
 - Allow http MX delivery to carry max-message-sized messages
 - Read account address from list_transports()
 - *(postfix)* Set bounce_queue_lifetime to match maximal_queue_lifetime
@@ -13,7 +13,7 @@
 - Reset journald.conf back to packaged version if overridden (#1067)
 - Don't check delta.chat/help links as it uses javascript for redirects
 - *(docs)* OpenDKIM does not verify signatures but filtermail
-- Chatmail-expire dry run no longer deletes over-quota messages
+- `chatmail-expire` dry run no longer deletes over-quota messages
 - *(dns)* Drop obsolete ADSP DNS record
 - *(filtermail)* Accept messages without CRC24 checksum
 - *(filtermail/smtp-client)* Reconnect when a reused connection was closed without a 421
@@ -26,8 +26,7 @@
 
 - Don't advertise special IMAP capabilities
 - Increase message size from 30 to 50 mb gross
-- Chatmail-expire writes storage statistics with --prom, replacing the daily fsreport scan
-- *(expire)* Export deployed relay commit as chatmail_version_info
+- `chatmail-expire` replaces fsreport; set `CHATMAIL_EXPIRE_PROMPATH` via `systemctl edit chatmail-expire.service` to write its storage statistics and `chatmail_version_info` to a Prometheus file.
 - *(filtermail)* Switch to a simpler n0-dns-resolver
 - *(filtermail/transport)* Enter probing mode upon connection failure
 - *(filtermail)* Set read/write timeouts to incoming HTTP streams
@@ -38,8 +37,6 @@
 ### Refactor
 
 - Un-hardcode filesystem paths in configuration templates
-- Merge fsreport.py into expire.py
-- Merge Report into Expiry class and shorten prom output code
 - *(dns)* Remove ssh calls from cmdeploy.dns
 
 ## [1.13.0] - 2026-09-22
