@@ -8,12 +8,12 @@ from ..basedeploy import Deployer
 def openssl_selfsigned_args(domain, cert_path, key_path, days=36500):
     """Return the openssl argument list for a self-signed certificate.
 
-    The certificate uses an EC P-256 key with SAN entries for *domain*,
+    The certificate uses an EC P-384 key with SAN entries for *domain*,
     ``www.<domain>`` and ``mta-sts.<domain>``.
     """
     return [
         "openssl", "req", "-x509",
-        "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+        "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-384", "-sha384",
         "-noenc", "-days", str(days),
         "-keyout", str(key_path),
         "-out", str(cert_path),
