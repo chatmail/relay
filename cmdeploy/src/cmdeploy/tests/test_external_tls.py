@@ -1,10 +1,16 @@
 """Functional tests for tls_external_cert_and_key option."""
 
+import importlib.resources
 import json
+import subprocess
 
 import chatmaild.newemail
 import pytest
 from chatmaild.config import read_config, write_initial_config
+
+from cmdeploy.deployers import get_tls_deployer
+from cmdeploy.external.deployer import ExternalTlsDeployer
+from cmdeploy.selfsigned.deployer import SelfSignedTlsDeployer, openssl_selfsigned_args
 
 
 def make_external_config(tmp_path, cert_key=None):
@@ -62,10 +68,6 @@ def test_external_tls_no_dclogin_url(tmp_path, capsys, monkeypatch):
 
 
 def test_external_tls_selects_correct_deployer(tmp_path):
-    from cmdeploy.deployers import get_tls_deployer
-    from cmdeploy.external.deployer import ExternalTlsDeployer
-    from cmdeploy.selfsigned.deployer import SelfSignedTlsDeployer
-
     inipath = make_external_config(
         tmp_path, cert_key="/certs/fullchain.pem /certs/privkey.pem"
     )
@@ -76,3 +78,16 @@ def test_external_tls_selects_correct_deployer(tmp_path):
     assert not isinstance(deployer, SelfSignedTlsDeployer)
     assert deployer.cert_path == "/certs/fullchain.pem"
     assert deployer.key_path == "/certs/privkey.pem"
+
+
+def test_new_tls_selfsigned_keys_are_p384(tmp_path):
+    # Chrome distrusts P-256 CA keys from 2027-03-15 and advises moving leaf keys off it
+    # see https://blog.google/security/keeping-https-connections-safe-in-chrome/
+    cert, key = tmp_path / "cert.pem", tmp_path / "key.pem"
+    args = openssl_selfsigned_args("chat.example.org", cert, key)
+    subprocess.run(args, check=True, capture_output=True)
+    text = subprocess.check_output(["openssl", "x509", "-noout", "-text", "-in", cert])
+    assert b"NIST CURVE: P-384" in text and b"ecdsa-with-SHA384" in text
+
+    target = importlib.resources.files("cmdeploy") / "acmetool/target.yaml.j2"
+    assert "ecdsa-curve: nistp384" in target.read_text()
