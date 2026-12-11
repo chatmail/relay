@@ -141,6 +141,15 @@ def test_localpart_policy_is_left_to_doveauth(authlua, request_for):
     assert authlua.g.create_payload == "@chat.example.org\tsomepw"
 
 
+def test_disabled_usernames_are_unknown(authlua, request_for, create_user):
+    create_user("webmaster@chat.example.org", "correctgoose")
+    for name in ("webmaster", "marketing"):
+        request = request_for(f"{name}@chat.example.org")
+        assert authlua.g.auth_password_verify(request, "correctgoose")[0] == UNKNOWN
+        assert authlua.g.auth_userdb_lookup(request)[0] == UNKNOWN
+    assert authlua.g.create_payload is None
+
+
 def test_unknown_address_is_created_via_endpoint(authlua, request_for):
     res, fields = authlua.g.auth_password_verify(request_for(USER2), "brandnewpass")
     assert res == OK
