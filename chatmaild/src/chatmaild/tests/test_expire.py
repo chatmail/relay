@@ -190,7 +190,8 @@ def test_expiry_skips_undeletable(example_config, mbox1, capsys):
     exp.remove_mailbox(mbox1.basedir)
     err = capsys.readouterr().err
     assert f"could not remove {mbox1.basedir}/cur/msg_old" in err
-    assert f"could not remove {mbox1.basedir}:" in err
+    assert f"could not fully remove {mbox1.basedir}" in err
+    assert not Path(mbox1.basedir, "password").exists()
     assert exp.del_mboxes == 0
 
 

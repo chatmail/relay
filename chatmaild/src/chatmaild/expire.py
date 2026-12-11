@@ -180,10 +180,9 @@ class Expiry:
         if self.verbose:
             print_info(f"removing {mboxdir}")
         if not self.dry:
-            try:
-                shutil.rmtree(mboxdir)
-            except OSError as e:
-                print_info(f"could not remove {mboxdir}: {e}")
+            shutil.rmtree(mboxdir, ignore_errors=True)
+            if os.path.exists(mboxdir):
+                print_info(f"could not fully remove {mboxdir}")
                 return
         self.del_mboxes += 1
 
