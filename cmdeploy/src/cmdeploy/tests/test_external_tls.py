@@ -10,7 +10,11 @@ from chatmaild.config import read_config, write_initial_config
 
 from cmdeploy.deployers import get_tls_deployer
 from cmdeploy.external.deployer import ExternalTlsDeployer
-from cmdeploy.selfsigned.deployer import SelfSignedTlsDeployer, openssl_selfsigned_args
+from cmdeploy.selfsigned.deployer import (
+    SelfSignedTlsDeployer,
+    openssl_selfsigned_args,
+    selfsigned_cert_script,
+)
 
 
 def make_external_config(tmp_path, cert_key=None):
@@ -91,3 +95,22 @@ def test_new_tls_selfsigned_keys_are_p384(tmp_path):
 
     target = importlib.resources.files("cmdeploy") / "acmetool/target.yaml.j2"
     assert "ecdsa-curve: nistp384" in target.read_text()
+
+
+def test_selfsigned_p256_cert_is_replaced_once(tmp_path):
+    # a core that pins self-signed certificates on first sight should only ever see P-384
+    cert, key, reloaded = tmp_path / "cert.pem", tmp_path / "key.pem", tmp_path / "reloaded"
+    args = ["openssl", "req", "-x509", "-noenc", "-subj", "/CN=old"]
+    args += ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"]
+    subprocess.run([*args, "-keyout", key, "-out", cert], check=True, capture_output=True)
+    script = selfsigned_cert_script("chat.example.org", cert, key, f"touch {reloaded}")
+
+    subprocess.run(["sh", "-c", script], check=True, capture_output=True)
+    text = subprocess.check_output(["openssl", "x509", "-noout", "-text", "-in", cert])
+    assert b"NIST CURVE: P-384" in text and b"chat.example.org" in text
+    assert reloaded.exists() and not list(tmp_path.glob("*.new"))
+
+    reloaded.unlink()
+    before = cert.read_bytes()
+    subprocess.run(["sh", "-c", script], check=True, capture_output=True)
+    assert cert.read_bytes() == before and not reloaded.exists()
