@@ -4,11 +4,14 @@ local mailboxes_dir = "{{ config.mailboxes_dir }}"
 local domain_suffix = "@{{ config.mail_domain }}"
 local create_url = "http://127.0.0.1:{{ config.doveauth_http_port }}/create"
 
+local disabled = { {% for name in config.disabled_usernames %}["{{ name }}"] = true, {% endfor %}}
+
 local http_client
 
 local function is_ours(user)
   return user:sub(-#domain_suffix) == domain_suffix
      and not user:find("/", 1, true)
+     and not disabled[user:sub(1, -#domain_suffix - 1)]
 end
 
 local function password_hash(user)

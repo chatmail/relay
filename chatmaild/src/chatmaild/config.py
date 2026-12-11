@@ -40,6 +40,8 @@ class Config:
         self.username_min_length = int(params.pop("username_min_length", 9))
         self.username_max_length = int(params.pop("username_max_length", 9))
         self.password_min_length = int(params.pop("password_min_length", 9))
+        default = "marketing webmaster"
+        self.disabled_usernames = params.pop("disabled_usernames", default).split()
         self.www_folder = params.pop("www_folder", "")
         self.filtermail_smtp_port = int(params.pop("filtermail_smtp_port", "10080"))
         self.filtermail_smtp_port_incoming = int(
