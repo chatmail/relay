@@ -195,6 +195,21 @@ def test_expiry_skips_undeletable(example_config, mbox1, capsys):
     assert exp.del_mboxes == 0
 
 
+def test_expiry_takes_time_and_size_from_filename(example_config, mbox1):
+    mboxdir = Path(mbox1.basedir)
+    days = int(example_config.delete_large_after) + 1
+    large = _create_message(mboxdir, "cur", 263002, days_old=days, disk_size=10)
+    small = _create_message(mboxdir, "cur", 263000, days_old=days, disk_size=10)
+    for path in (large, small):
+        os.utime(path)
+    entry = next(m for m in MailboxStat(mboxdir).messages if m.path == str(large))
+    assert entry.size == 200001
+    assert entry.mtime == int(large.name.split(".")[0])
+    exp = Expiry(example_config, dry=False, now=time.time(), verbose=False)
+    exp.process_mailbox_stat(MailboxStat(mboxdir))
+    assert not large.exists() and small.exists()
+
+
 def test_expiry_cli_basic(example_config, mbox1):
     mboxdir = Path(mbox1.basedir)
     p1 = _create_message(mboxdir, "cur", 400 * MB, days_old=2, disk_size=10)
