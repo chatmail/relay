@@ -181,6 +181,20 @@ def test_expiry_dry_counts_like_real_run(example_config, mbox1, dry):
     assert exp.size_messages == 1100
 
 
+def test_expiry_skips_undeletable(example_config, mbox1, capsys):
+    days = int(example_config.delete_mails_after) + 1
+    create_new_messages(mbox1.basedir, ["cur/msg_old"], days=days)
+    Path(mbox1.basedir, "cur").chmod(0o555)
+    exp = Expiry(example_config, dry=False, now=time.time(), verbose=False)
+    exp.process_mailbox_stat(MailboxStat(mbox1.basedir))
+    exp.remove_mailbox(mbox1.basedir)
+    err = capsys.readouterr().err
+    assert f"could not remove {mbox1.basedir}/cur/msg_old" in err
+    assert f"could not fully remove {mbox1.basedir}" in err
+    assert not Path(mbox1.basedir, "password").exists()
+    assert exp.del_mboxes == 0
+
+
 def test_expiry_cli_basic(example_config, mbox1):
     mboxdir = Path(mbox1.basedir)
     p1 = _create_message(mboxdir, "cur", 400 * MB, days_old=2, disk_size=10)

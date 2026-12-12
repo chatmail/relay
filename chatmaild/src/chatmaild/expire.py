@@ -180,7 +180,10 @@ class Expiry:
         if self.verbose:
             print_info(f"removing {mboxdir}")
         if not self.dry:
-            shutil.rmtree(mboxdir)
+            shutil.rmtree(mboxdir, ignore_errors=True)
+            if os.path.exists(mboxdir):
+                print_info(f"could not fully remove {mboxdir}")
+                return
         self.del_mboxes += 1
 
     def remove_file(self, path, mtime=None):
@@ -195,6 +198,9 @@ class Expiry:
                 os.unlink(path)
             except FileNotFoundError:
                 print_info(f"file not found/vanished {path}")
+            except OSError as e:
+                print_info(f"could not remove {path}: {e}")
+                return
         self.del_files += 1
 
     def process_mailbox_stat(self, mbox):
