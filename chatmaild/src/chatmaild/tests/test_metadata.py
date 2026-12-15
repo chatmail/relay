@@ -79,6 +79,24 @@ def test_metadata_persistence(tmp_path, testaddr, testaddr2):
     assert metadata1.get_tokens_for_addr(testaddr2) == ["456"]
 
 
+def test_token_limit(tmp_path, testaddr):
+    """Test that no more than 10 tokens can be stored."""
+    metadata = Metadata(tmp_path)
+    assert not metadata.get_tokens_for_addr(testaddr)
+
+    for i in range(100):
+        metadata.add_token_to_addr(testaddr, f"token{i}")
+    assert metadata.get_tokens_for_addr(testaddr) == [
+        f"token{i}" for i in range(90, 100)
+    ]
+    time.sleep(1)
+    metadata.add_token_to_addr(testaddr, "token90")
+    metadata.add_token_to_addr(testaddr, "token100")
+    assert metadata.get_tokens_for_addr(testaddr) == [
+        f"token{i}" for i in range(90, 101) if i != 91
+    ]
+
+
 def test_remove_nonexisting(metadata, tmp_path, testaddr):
     metadata.add_token_to_addr(testaddr, "123")
     metadata.remove_token_from_addr(testaddr, "1l23k1l2k3")

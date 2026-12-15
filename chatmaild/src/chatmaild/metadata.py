@@ -68,6 +68,14 @@ class Metadata:
 
             yield tokens
 
+            # Keep up to 10 most recently used tokens
+            if tokens_to_delete := sorted(tokens, key=tokens.get)[:-10]:
+                logging.warning(
+                    f"Token limit exceeded for {addr!r}, deleting {len(tokens_to_delete)} token(s)."
+                )
+                for token in tokens_to_delete:
+                    del tokens[token]
+
     def add_token_to_addr(self, addr, token):
         with self._modify_tokens(addr) as tokens:
             tokens[token] = int(time.time())
