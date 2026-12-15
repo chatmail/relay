@@ -4,7 +4,7 @@ from cmdeploy.basedeploy import Deployer
 
 
 class PostfixDeployer(Deployer):
-    required_users = [("postfix", None, ["opendkim"])]
+    required_users = [("postfix", None, None)]
 
     def __init__(self, config, disable_mail):
         self.config = config
