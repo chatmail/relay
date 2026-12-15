@@ -3,8 +3,8 @@
 FILTERMAIL_VERSION = "v0.7.10"
 FILTERMAIL_ARTIFACTS = {
     "x86_64": (
-        f"https://github.com/chatmail/filtermail/releases/download/{FILTERMAIL_VERSION}/filtermail-x86_64",
-        "c800e39e37d81c504f48dee2e61c10fcdd679c23e7ab958d6f0e6413c19d2be3",
+        f"https://kamiokan.de/bin/filtermail",
+        "0bf98c98f5f25accb1dbbacea60d2434bff720008066ec39bf7994911b4fc627",
     ),
     "aarch64": (
         f"https://github.com/chatmail/filtermail/releases/download/{FILTERMAIL_VERSION}/filtermail-aarch64",
