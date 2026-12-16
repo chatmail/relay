@@ -72,8 +72,7 @@ in this case, just run ``ssh-keygen -R "mail.example.org"`` as recommended.
 
        ssh root@$NEW_IP4
        chown root: -R /var/lib/acme
-       chown vmail: -R /etc/dkimkeys
-       chown vmail: -R /home/vmail/mail
+       chown vmail: -R /etc/dkimkeys /home/vmail/mail
 
 
 5. **Update the DNS entries to point to the new site.**
