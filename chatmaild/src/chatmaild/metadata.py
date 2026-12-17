@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import socket
@@ -37,12 +38,28 @@ def _is_valid_token_timestamp(timestamp, now):
     # or if the timestamp is in the future.
     return timestamp > now - 3600 * 24 * 90 and timestamp < now + 60
 
+def _key_for_token_v1(token):
+    return "v1:" + hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+def _key_for_token(token):
+    if token.startswith("openpgp:v2:"):
+        # openpgp:v2:unique_id:encrypted_token
+        return "v2:" + token.split(":")[2]
+    else:
+        # openpgp:encrypted_token
+        return _key_for_token_v1(token)
+
+def _is_v1_dict(tokens):
+    return len(tokens) > 0 and isinstance(next(iter(tokens.values())), int)
 
 class Metadata:
     # each SETMETADATA on this key appends to dictionary
     # mapping of unique device tokens
     # which only ever get removed if the upstream indicates the token is invalid
     DEVICETOKEN_KEY = "devicetoken"
+    DATE_KEY = "date"
+    TOKEN_KEY = "token"
+
 
     def __init__(self, vmail_dir):
         self.vmail_dir = vmail_dir
@@ -58,10 +75,19 @@ class Metadata:
             if isinstance(tokens, list):
                 data[self.DEVICETOKEN_KEY] = tokens = {t: now for t in tokens}
 
+            if _is_v1_dict(tokens):
+                data[self.DEVICETOKEN_KEY] = tokens = dict([
+                    (_key_for_token(k), {
+                        self.DATE_KEY: v,
+                        self.TOKEN_KEY: k
+                    })
+                    for k, v in tokens.items()
+                ])
+
             expired_tokens = [
                 token
-                for token, timestamp in tokens.items()
-                if not _is_valid_token_timestamp(tokens[token], now)
+                for token, value in tokens.items()
+                if not _is_valid_token_timestamp(value.get(self.DATE_KEY, now), now)
             ]
             for expired_token in expired_tokens:
                 del tokens[expired_token]
@@ -69,7 +95,7 @@ class Metadata:
             yield tokens
 
             # Keep up to 10 most recently used tokens
-            if tokens_to_delete := sorted(tokens, key=tokens.get)[:-10]:
+            if tokens_to_delete := sorted(tokens, key=lambda x: tokens[x][self.DATE_KEY])[:-10]:
                 logging.warning(
                     f"Token limit exceeded for {addr!r}, deleting {len(tokens_to_delete)} token(s)."
                 )
@@ -78,12 +104,17 @@ class Metadata:
 
     def add_token_to_addr(self, addr, token):
         with self._modify_tokens(addr) as tokens:
-            tokens[token] = int(time.time())
+            key = _key_for_token(token)
+            tokens[key] = {
+                self.DATE_KEY: int(time.time()),
+                self.TOKEN_KEY: token
+            }
 
     def remove_token_from_addr(self, addr, token):
         with self._modify_tokens(addr) as tokens:
-            if token in tokens:
-                del tokens[token]
+            key = _key_for_token(token)
+            if key in tokens:
+                del tokens[key]
 
     def get_tokens_for_addr(self, addr):
         mdict = self.get_metadata_dict(addr).read()
@@ -91,18 +122,23 @@ class Metadata:
 
         now = int(time.time())
         if isinstance(tokens, dict):
+            if _is_v1_dict(tokens):
+                with self._modify_tokens(addr) as t:
+                    tokens = t
+
             token_list = [
-                token
-                for token, timestamp in tokens.items()
-                if _is_valid_token_timestamp(timestamp, now)
+                value.get(self.TOKEN_KEY)
+                for value in tokens.values()
+                if _is_valid_token_timestamp(value.get(self.DATE_KEY, now), now)
             ]
+
             if len(token_list) < len(tokens):
                 # Some tokens have expired, remove them.
                 with self._modify_tokens(addr) as _tokens:
                     pass
         elif isinstance(tokens, list):
             with self._modify_tokens(addr) as tokens:
-                token_list = list(tokens.keys())
+                token_list = [v.get(self.TOKEN_KEY) for v in tokens.values()]
         else:
             token_list = []
         return token_list
