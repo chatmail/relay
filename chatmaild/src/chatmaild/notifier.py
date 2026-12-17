@@ -25,6 +25,7 @@ The meaning and format of tokens is basically a matter of chatmail Core and
 the `notification.delta.chat` service.
 """
 
+import hashlib
 import logging
 import math
 import os
@@ -33,7 +34,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from queue import PriorityQueue
 from threading import Thread
-from uuid import uuid4
 
 import requests
 
@@ -50,9 +50,15 @@ class PersistentQueueItem:
 
     @classmethod
     def create(cls, queue_dir, addr, start_ts, token):
-        queue_id = uuid4().hex
-        start_ts = int(start_ts)
+        queue_id = hashlib.sha256(f"queue:{addr}:{token}".encode("utf-8")).hexdigest()
         path = queue_dir.joinpath(queue_id)
+        if os.path.exists(path):
+            try:
+                return PersistentQueueItem.read_from_path(path)
+            except ValueError:
+                logging.warning(f"replacing spurious queue item: {path!r}")
+
+        start_ts = int(start_ts)
         tmp_path = path.with_name(path.name + ".tmp")
         tmp_path.write_text(f"{addr}\n{start_ts}\n{token}")
         os.rename(tmp_path, path)
