@@ -8,12 +8,6 @@ counter quota_exceeded
   quota_exceeded++
 }
 
-# Essentially the number of outgoing messages.
-counter dkim_signed
-/DKIM-Signature field added/ {
-  dkim_signed++
-}
-
 counter created_accounts
 counter created_ci_accounts
 counter created_nonci_accounts

@@ -563,7 +563,7 @@ def deploy_chatmail(config_path: Path, disable_mail: bool, website_only: bool) -
     all_deployers = [
         ChatmailDeployer(config),
         LegacyRemoveDeployer(),
-        FiltermailDeployer(),
+        FiltermailDeployer(config.ipv4_relay),
         JournaldDeployer(),
         UnboundDeployer(config),
         TurnDeployer(bare_host),
@@ -572,7 +572,7 @@ def deploy_chatmail(config_path: Path, disable_mail: bool, website_only: bool) -
         WebsiteDeployer(config),
         ChatmailVenvDeployer(config),
         MtastsDeployer(),
-        *([] if config.ipv4_relay else [OpendkimDeployer(bare_host)]),
+        OpendkimDeployer(),
         # Dovecot should be started before Postfix
         # because it creates authentication socket
         # required by Postfix.

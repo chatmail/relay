@@ -45,14 +45,13 @@ The deployed system components of a chatmail relay are:
 -  `filtermail <https://github.com/chatmail/filtermail>`_
    prevents unencrypted email from leaving or entering the chatmail
    service and is integrated into Postfix’s outbound and inbound mail
-   pipelines.
+   pipelines. Additionally, performs DKIM signing and verification,
+   mail delivery through HTTP and SMTP, and receives messages over HTTP.
 
 -  Nginx_ shows the web page with privacy policy and additional information
 
 -  `acmetool <https://hlandau.github.io/acmetool/>`_ manages TLS
    certificates for Dovecot, Postfix, and Nginx
-
--  `OpenDKIM <http://www.opendkim.org/>`_ for signing outgoing messages with DKIM
 
 -  `mtail <https://google.github.io/mtail/>`_ for collecting anonymized
    metrics in case you have monitoring
@@ -153,7 +152,6 @@ Chatmail relay dependency diagram
         postfix --- |10083|filtermail-transport;
         filtermail-outgoing --- |10025 reinject|postfix;
         filtermail-incoming --- |10026 reinject|postfix;
-        postfix --- |milter opendkim.sock|OpenDKIM
         dovecot --- |10084 create|doveauth;
         dovecot --- |message delivery|maildir["maildir
         /home/vmail/.../user"];
@@ -176,7 +174,6 @@ Chatmail relay dependency diagram
         style nginx-right fill:#f66;
         style postfix fill:#f66;
         style dovecot fill:#f66;
-        style OpenDKIM fill:#f66;
         style notification-proxy fill:#f66;
 
 Accepting and delivering mail
@@ -205,8 +202,6 @@ Accepting and delivering mail
             smtpd-submission --SMTP inet:10080--> filtermail-outgoing
             smtpd-smtps --SMTP inet:10080--> filtermail-outgoing
             filtermail-outgoing --SMTP inet:10025--> smtpd-reinject-outgoing
-            open-dkim["OpenDKIM (signing only)"] <--milter unix:opendkim/opendkim.sock--> smtpd-reinject-outgoing
-            bounce <--milter unix:opendkim/opendkim.sock--> open-dkim
             bounce --> qmgr
             nginx
             smtpd-smtp -.SMTP inet:10081.-> filtermail-incoming
