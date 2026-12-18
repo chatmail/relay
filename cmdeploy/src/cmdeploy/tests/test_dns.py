@@ -215,6 +215,18 @@ class TestZonefileChecks:
         assert not required
         assert recommended == ([] if matches else [record])
 
+    @pytest.mark.parametrize("expected_weight, matches", [(1, True), (2, False)])
+    def test_zero_weight_only_replaces_default_srv_weight(
+        self, mockdns_base, expected_weight, matches
+    ):
+        name = "_submissions._tcp.example.org"
+        record = f"{name}. 3600 IN SRV 0 {expected_weight} 465 example.org."
+        mockdns_base["SRV"] = {name: "0 0 465 example.org."}
+
+        required, recommended = remote.rdns.check_zonefile(f"; Recommended\n{record}")
+        assert not required
+        assert recommended == ([] if matches else [record])
+
     def test_check_zonefile_recommended_not_set(self, cm_data, mockdns_base):
         zonefile = cm_data.get("zftest.zone")
         zonefile_mocked = zonefile.split("; Recommended")[0]
