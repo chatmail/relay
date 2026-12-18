@@ -193,6 +193,28 @@ class TestZonefileChecks:
         required_diff, recommended_diff = remote.rdns.check_zonefile(zonefile)
         assert not required_diff and not recommended_diff
 
+    @pytest.mark.parametrize(
+        "answer, matches",
+        [
+            ("0 1 993 example.org.", True),
+            ("0 0 993 example.org.", True),
+            ("0 0 993 example.org.\n0 1 993 other.example.org.", False),
+            ("1 0 993 example.org.", False),
+            ("0 0 143 example.org.", False),
+            ("0 0 993 other.example.org.", False),
+            ("0 2 993 example.org.", False),
+            ("", False),
+        ],
+    )
+    def test_single_srv_weight(self, mockdns_base, answer, matches):
+        name = "_imaps._tcp.example.org"
+        record = f"{name}. 3600 IN SRV 0 1 993 example.org."
+        mockdns_base["SRV"] = {name: answer}
+
+        required, recommended = remote.rdns.check_zonefile(f"; Recommended\n{record}")
+        assert not required
+        assert recommended == ([] if matches else [record])
+
     def test_check_zonefile_recommended_not_set(self, cm_data, mockdns_base):
         zonefile = cm_data.get("zftest.zone")
         zonefile_mocked = zonefile.split("; Recommended")[0]
