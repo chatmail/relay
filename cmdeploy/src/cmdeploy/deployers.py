@@ -563,7 +563,7 @@ def deploy_chatmail(config_path: Path, disable_mail: bool, website_only: bool) -
     all_deployers = [
         ChatmailDeployer(config),
         LegacyRemoveDeployer(),
-        FiltermailDeployer(config.ipv4_relay),
+        FiltermailDeployer(config),
         JournaldDeployer(),
         UnboundDeployer(config),
         TurnDeployer(bare_host),
