@@ -1,7 +1,9 @@
+import hashlib
 import os
+from pathlib import Path
 
 from pyinfra import facts, host
-from pyinfra.facts.files import File
+from pyinfra.facts.files import File, Sha256File
 from pyinfra.operations import server, files
 
 from cmdeploy.basedeploy import Deployer
@@ -13,8 +15,9 @@ class FiltermailDeployer(Deployer):
     bin_path = "/usr/local/bin/filtermail"
     config_path = "/usr/local/lib/chatmaild/chatmail.ini"
 
-    def __init__(self, is_ipv4_only):
-        self.is_ipv4_only = is_ipv4_only
+    def __init__(self, config):
+        self.config = config
+        self.is_ipv4_only = config.ipv4_relay
 
     def install(self):
         local_bin = os.environ.get("CHATMAIL_FILTERMAIL_BINARY")
@@ -67,5 +70,8 @@ class FiltermailDeployer(Deployer):
             )
 
     def activate(self):
+        ini_sha256 = hashlib.sha256(Path(self.config._inipath).read_bytes()).hexdigest()
+        if host.get_fact(Sha256File, path=self.config_path) != ini_sha256:
+            self.need_restart = True
         for service in self.services:
             self.ensure_service(f"{service}.service")
