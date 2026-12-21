@@ -17,6 +17,9 @@ and which are scheduled for retry using exponential back-off timing.
 If a token notification would be scheduled more than DROP_DEADLINE seconds
 after its first attempt, it is dropped with a log error.
 
+A new message queues no notification for an address and token pair
+that still has one, queued or being sent.
+
 Note that tokens are opaque to the notification machinery here
 and are encrypted foreclosing all ability to distinguish
 which device token ultimately goes to which phone-provider notification service,
@@ -77,6 +80,7 @@ class Notifier:
         self.queue_dir = queue_dir
         max_tries = int(math.log(self.DROP_DEADLINE, self.BASE_DELAY)) + 1
         self.retry_queues = [PriorityQueue() for _ in range(max_tries)]
+        self.pending = set()  # (addr, token) of each unfinished item
 
     def compute_delay(self, retry_num):
         return 0 if retry_num == 0 else pow(self.BASE_DELAY, retry_num)
@@ -84,6 +88,9 @@ class Notifier:
     def new_message_for_addr(self, addr, metadata):
         start_ts = int(time.time())
         for token in metadata.get_tokens_for_addr(addr):
+            if (addr, token) in self.pending:
+                continue
+            self.pending.add((addr, token))
             queue_item = PersistentQueueItem.create(
                 self.queue_dir, addr, start_ts, token
             )
@@ -101,6 +108,7 @@ class Notifier:
                 logging.warning(f"removing spurious queue item: {queue_path!r}")
                 queue_path.unlink()
                 continue
+            self.pending.add((queue_item.addr, queue_item.token))
             self.queue_for_retry(queue_item)
 
     def queue_for_retry(self, queue_item, retry_num=0):
@@ -108,6 +116,7 @@ class Notifier:
         when = int(time.time()) + delay
         deadline = queue_item.start_ts + self.DROP_DEADLINE
         if retry_num >= len(self.retry_queues) or when > deadline:
+            self.pending.discard((queue_item.addr, queue_item.token))
             queue_item.delete()
             logging.error(f"notification exceeded deadline: {queue_item.token!r}")
             return
@@ -162,6 +171,7 @@ class NotifyThread(Thread):
             res = e
         else:
             if res.status_code in (200, 410):
+                self.notifier.pending.discard((queue_item.addr, token))
                 if res.status_code == 410:
                     self.remove_token_from_addr(queue_item.addr, token)
                 queue_item.delete()
