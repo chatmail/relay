@@ -53,6 +53,8 @@ def get_mocked_requests(statuslist):
         def post(self, url, data, timeout):
             self.requests.append((url, data, timeout))
             res = statuslist.pop(0)
+            if callable(res):
+                res = res()
             if isinstance(res, Exception):
                 raise res
 
@@ -245,6 +247,8 @@ def test_notifier_thread_connection_failures(
             assert "deadline" in caplog.records[1].msg
     notifier.requeue_persistent_queue_items()
     assert notifier.retry_queues[0].qsize() == 0
+    notifier.new_message_for_addr(testaddr, metadata)
+    assert notifier.retry_queues[0].qsize() == 1
 
 
 def test_requeue_removes_tmp_files(notifier, metadata, testaddr, caplog):
@@ -300,6 +304,30 @@ def test_multi_device_notifier(metadata, notifier, testaddr):
     url, data, timeout = reqmock.requests[1]
     assert data == "56789"
     assert metadata.get_tokens_for_addr(testaddr) == ["01234", "56789"]
+
+
+def test_notifier_one_pending_item_per_token(metadata, notifier, testaddr):
+    metadata.add_token_to_addr(testaddr, "01234")
+    notifier.new_message_for_addr(testaddr, metadata)
+    notifier.new_message_for_addr(testaddr, metadata)
+    assert len(list(notifier.queue_dir.iterdir())) == 1
+    assert notifier.retry_queues[0].qsize() == 1
+
+
+def test_notifier_message_during_request_is_not_queued(metadata, notifier, testaddr):
+    metadata.add_token_to_addr(testaddr, "01234")
+    notifier.new_message_for_addr(testaddr, metadata)
+
+    def new_message_then_ok():
+        notifier.new_message_for_addr(testaddr, metadata)
+        return 200
+
+    reqmock = get_mocked_requests([new_message_then_ok])
+    NotifyThread(notifier, 0, None).retry_one(reqmock)
+    assert notifier.retry_queues[0].qsize() == 0
+    assert not list(notifier.queue_dir.iterdir())
+    notifier.new_message_for_addr(testaddr, metadata)
+    assert notifier.retry_queues[0].qsize() == 1
 
 
 def test_notifier_thread_run_gone_removes_token(metadata, notifier, testaddr):
