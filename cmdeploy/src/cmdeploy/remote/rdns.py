@@ -78,17 +78,13 @@ def get_authoritative_ns(domain):
     return filtered_replies[0][4]
 
 
-def query_dns_records(typ, domain):
+def query_dns(typ, domain):
     ns = get_authoritative_ns(domain)
 
     # Query authoritative nameserver directly to bypass DNS cache.
     direct_ns = f"@{ns}" if ns else ""
     res = shell(f"dig {direct_ns} -r -q {domain} -t {typ} +short", print=log_progress)
-    return [line for line in res.splitlines() if line and not line.startswith(";")]
-
-
-def query_dns(typ, domain):
-    return next(iter(query_dns_records(typ, domain)), "")
+    return next((line for line in res.split("\n") if not line.startswith(";")), "")
 
 
 def check_zonefile(zonefile, verbose=True):
@@ -107,13 +103,10 @@ def check_zonefile(zonefile, verbose=True):
         zf_domain, _ttl, _in, zf_typ, zf_value = zf_line.split(None, 4)
         zf_domain = zf_domain.rstrip(".")
         zf_value = zf_value.strip()
-        records = query_dns_records(zf_typ, zf_domain)
-        query_value = records[0] if records else ""
-        if zf_typ == "SRV" and len(records) == 1:
-            # Weight does not affect selection with a single target (RFC 2782).
-            priority, weight, endpoint = zf_value.split(maxsplit=2)
-            if weight == "1" and query_value == f"{priority} 0 {endpoint}":
-                continue
+        query_value = query_dns(zf_typ, zf_domain)
+        if zf_typ == "SRV" and zf_value.startswith("0 1 "):
+            # Some DNS providers only support weight 0.
+            query_value = re.sub(r"^0 0 ", "0 1 ", query_value)
         if zf_value != query_value:
             assert zf_typ in ("A", "AAAA", "CNAME", "CAA", "SRV", "MX", "TXT"), zf_line
             if required:
