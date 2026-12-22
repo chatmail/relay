@@ -193,6 +193,11 @@ class TestZonefileChecks:
         required_diff, recommended_diff = remote.rdns.check_zonefile(zonefile)
         assert not required_diff and not recommended_diff
 
+    def test_check_zonefile_accepts_srv_weight_zero(self, cm_data, mockdns_base):
+        zonefile = cm_data.get("zftest.zone")
+        parse_zonefile_into_dict(zonefile.replace(" 0 1 ", " 0 0 "), mockdns_base)
+        assert remote.rdns.check_zonefile(zonefile) == ([], [])
+
     def test_check_zonefile_recommended_not_set(self, cm_data, mockdns_base):
         zonefile = cm_data.get("zftest.zone")
         zonefile_mocked = zonefile.split("; Recommended")[0]

@@ -104,6 +104,9 @@ def check_zonefile(zonefile, verbose=True):
         zf_domain = zf_domain.rstrip(".")
         zf_value = zf_value.strip()
         query_value = query_dns(zf_typ, zf_domain)
+        if zf_typ == "SRV" and zf_value.startswith("0 1 "):
+            # Some DNS providers only support weight 0.
+            query_value = re.sub(r"^0 0 ", "0 1 ", query_value)
         if zf_value != query_value:
             assert zf_typ in ("A", "AAAA", "CNAME", "CAA", "SRV", "MX", "TXT"), zf_line
             if required:
