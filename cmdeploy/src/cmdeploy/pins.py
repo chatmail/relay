@@ -1,14 +1,14 @@
 """Versions, hashes, and download URLs for pre-built artifacts fetched during deploy."""
 
-FILTERMAIL_VERSION = "v0.8.0"
+FILTERMAIL_VERSION = "v0.8.1"
 FILTERMAIL_ARTIFACTS = {
     "x86_64": (
         f"https://github.com/chatmail/filtermail/releases/download/{FILTERMAIL_VERSION}/filtermail-x86_64",
-        "276059365721298d9c9ac69c6fdcbe712938080d256529862fde36a944db2998",
+        "3835bee112cdb60ef310efa43fc5ff9495b0601e2170b4b830650be075c289f4",
     ),
     "aarch64": (
         f"https://github.com/chatmail/filtermail/releases/download/{FILTERMAIL_VERSION}/filtermail-aarch64",
-        "55516095e96c7196a39efddddba000b9aefa68a7a7312f9c06644ba2983e469d",
+        "0b6834e837c7fb6434f83a27230dad82d68fffaac11b68aff5dda6d9c19e9bc1",
     ),
     "mtail": (
         f"https://raw.githubusercontent.com/chatmail/filtermail/{FILTERMAIL_VERSION}/contrib/filtermail.mtail",
