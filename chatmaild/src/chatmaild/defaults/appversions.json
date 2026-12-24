@@ -5,9 +5,9 @@
       "sources": [
         {
           "sourceId": "gplay",
-          "versionInteger": 761,
-          "versionString": "2.69.0",
-          "downloadUrl": "https://github.com/deltachat/deltachat-android/releases/download/v2.69.0/deltachat-gplay-release-2.69.0.apk"
+          "versionInteger": 763,
+          "versionString": "2.73.0",
+          "downloadUrl": "https://github.com/deltachat/deltachat-android/releases/download/v2.73.0/deltachat-gplay-release-2.73.0.apk"
         }
       ]
     }
