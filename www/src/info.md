@@ -15,7 +15,7 @@ for the usage in chats, especially DeltaChat.
 
 - You may send up to {{ config.max_user_send_per_minute }} messages per minute.
 
-- You can store up to [{{ config.max_mailbox_size }} messages on the server](https://delta.chat/help#what-happens-if-i-turn-on-delete-old-messages-from-server).
+- You can store up to {{ config.max_mailbox_size }} messages on the server.
 
 - Messages are unconditionally removed latest {{ config.delete_mails_after }} days after arriving on the server.
   Earlier, if storage may exceed otherwise.
