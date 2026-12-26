@@ -43,7 +43,7 @@ mail_domain = {mail_domain}
 #password_min_length = 9
 
 # usernames refused for creation, login and delivery, existing or not
-#disabled_usernames = marketing webmaster
+#disabled_usernames = marketing webmaster reception
 
 #
 # System resource limits
